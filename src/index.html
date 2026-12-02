@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+
+<body>
+  <!-- ═══════════════════ OVERLAY VIEW ═══════════════════ -->
+  <div id="overlay-view" class="view active">
+    <!-- Drag Region (title bar area) -->
+    <div id="drag-region" data-tauri-drag-region>
+      <div class="control-bar" data-tauri-drag-region>
+        <button id="btn-settings" class="icon-btn" title="设置">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span id="settings-badge" class="settings-badge" style="display:none"></span>
+        </button>
+
+        <!-- Activity switcher — the 3 first-class spaces of the app -->
+        <div class="activity-switcher">
+          <button class="activity-tab active" data-activity="live" title="实时翻译" type="button">
+            🎙 实时翻译<span id="live-tab-badge" class="live-tab-badge"></span>
+          </button>
+          <button class="activity-tab" data-activity="read" title="朗读文本（TTS）" type="button">📖 朗读</button>
+          <button class="activity-tab" data-activity="library" title="已保存的会话" type="button">📚 会话记录</button>
+        </div>
+
+        <div class="toolbar-spacer" data-tauri-drag-region></div>
+
+        <button id="btn-window-mode" class="icon-btn" title="展开窗口">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 3 21 3 21 9" />
+            <polyline points="9 21 3 21 3 15" />
+            <line x1="21" y1="3" x2="14" y2="10" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+        </button>
+
+        <button id="btn-pin" class="icon-btn active" title="窗口置顶">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76z" />
+          </svg>
+        </button>
+
+        <button id="btn-close" class="icon-btn close-btn" title="关闭">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Transcript Area (Live activity panel) -->
+    <div id="transcript-container" class="activity-panel active" data-activity="live" data-tauri-drag-region>
+      <!-- Live status row: engine · state · languages · audio source -->
+      <div class="live-status-row">
+        <div class="engine-pill" id="engine-pill" title="点击切换翻译引擎">
+          <button class="engine-pill-btn active" data-engine-class="standard" type="button">
+            <span class="engine-pill-icon">☁️</span>
+            <span class="engine-pill-label">标准模式</span>
+          </button>
+          <button class="engine-pill-btn" data-engine-class="openai" type="button">
+            <span class="engine-pill-icon">⚡</span>
+            <span class="engine-pill-label">OpenAI</span>
+          </button>
+          <button class="engine-pill-btn" data-engine-class="qwen" type="button">
+            <span class="engine-pill-icon">🌏</span>
+            <span class="engine-pill-label">Qwen</span>
+          </button>
+          <button class="engine-pill-btn" data-engine-class="deepseek" type="button">
+            <span class="engine-pill-icon">🐋</span>
+            <span class="engine-pill-label">DeepSeek</span>
+          </button>
+        </div>
+        <div class="status-area">
+          <span id="status-indicator" class="status-dot disconnected"></span>
+          <span id="status-text" class="status-text">就绪</span>
+        </div>
+        <span id="live-lang" class="live-lang" title="语言组合（在设置中更改）"></span>
+        <select id="select-audio-source" class="source-select" title="音源（Ctrl+1/2/3）">
+          <option value="system">🔊 系统声音</option>
+          <option value="microphone">🎤 麦克风</option>
+          <option value="both">🔊+🎤 系统声音和麦克风</option>
+        </select>
+      </div>
+
+      <div id="transcript-content" data-tauri-drag-region>
+        <div class="transcript-placeholder">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+            opacity="0.4">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="23" />
+            <line x1="8" y1="23" x2="16" y2="23" />
+          </svg>
+          <p>点击 ▶ 开始翻译</p>
+        </div>
+      </div>
+
+      <!-- Live action row: primary start/stop + pause + TTS + overflow menu -->
+      <div class="live-action-row">
+        <button id="btn-start" class="primary-action-btn" title="开始或停止（Ctrl+Enter）">
+          <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <svg id="icon-stop" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+          </svg>
+          <span id="btn-start-label">开始</span>
+        </button>
+
+        <button id="btn-pause" class="action-btn" title="暂停（保留会话）" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        </button>
+
+        <button id="btn-tts" class="tts-action-btn" title="语音朗读（Ctrl+T）">
+          <svg id="icon-tts-off" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <line x1="9" y1="10" x2="15" y2="10" />
+          </svg>
+          <svg id="icon-tts-on" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <path d="M9 10h2" /><path d="M13 8v4" /><path d="M15 10h1" />
+          </svg>
+          <span class="tts-label">TTS</span>
+        </button>
+
+        <div class="more-menu-wrap">
+          <button id="btn-more" class="icon-btn" title="更多">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+            </svg>
+          </button>
+          <div id="more-menu" class="more-menu" style="display:none">
+            <button id="btn-copy" class="more-menu-item" type="button">📋 复制字幕</button>
+            <button id="btn-clear" class="more-menu-item" type="button">清空字幕</button>
+            <div class="more-menu-sep"></div>
+            <div class="more-menu-label">显示</div>
+            <div class="floating-controls">
+              <div class="font-controls">
+                <button id="btn-font-down" class="float-btn" title="减小字号">A−</button>
+                <span id="font-size-display" class="font-size-label">16</span>
+                <button id="btn-font-up" class="float-btn" title="增大字号">A+</button>
+              </div>
+              <div class="color-controls">
+                <button class="color-dot active" data-color="#ffffff" title="白色" style="background:#ffffff;"></button>
+                <button class="color-dot" data-color="#ffd700" title="黄色" style="background:#ffd700;"></button>
+                <button class="color-dot" data-color="#00e5ff" title="青色" style="background:#00e5ff;"></button>
+              </div>
+              <button id="btn-view-mode" class="float-btn" title="切换双栏">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="18" rx="1" />
+                  <rect x="14" y="3" width="7" height="18" rx="1" />
+                </svg>
+              </button>
+            </div>
+            <div class="more-menu-sep"></div>
+            <button id="btn-compact" class="more-menu-item" type="button">⤢ 紧凑模式，隐藏工具栏</button>
+            <button id="btn-auto-hide" class="more-menu-item" type="button">✓ 翻译时自动隐藏工具栏</button>
+            <button id="btn-shortcuts" class="more-menu-item" type="button">⌨️ 快捷键</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engine picker — shown before the first session each launch.
+           Two cards because OpenAI Realtime is structurally different from
+           Soniox/Local (text+voice fused, no two-way, no custom TTS). -->
+      <div id="engine-picker" class="engine-picker" style="display:none">
+        <p class="engine-picker-title">选择翻译引擎</p>
+        <div class="engine-cards">
+          <button class="engine-card" data-engine-class="standard" type="button">
+            <div class="engine-card-icon">☁️</div>
+            <div class="engine-card-name">标准模式</div>
+            <div class="engine-card-meta">Soniox 或本地引擎</div>
+            <ul class="engine-card-feats">
+              <li>支持 70 多种语言</li>
+              <li>双向翻译</li>
+              <li>自定义朗读</li>
+            </ul>
+          </button>
+          <button class="engine-card" data-engine-class="openai" type="button">
+            <div class="engine-card-icon">⚡</div>
+            <div class="engine-card-name">OpenAI Realtime</div>
+            <div class="engine-card-meta">云端实时翻译</div>
+            <ul class="engine-card-feats">
+              <li>支持 13 种目标语言</li>
+              <li>持续更新字幕</li>
+              <li>自然表达</li>
+            </ul>
+          </button>
+          <button class="engine-card" data-engine-class="deepseek" type="button">
+            <div class="engine-card-icon">🐋</div>
+            <div class="engine-card-name">DeepSeek</div>
+            <div class="engine-card-meta">语音识别和翻译</div>
+            <ul class="engine-card-feats">
+              <li>自动检测语音语言</li>
+              <li>支持 21 种识别语言</li>
+              <li>云端翻译为任意目标语言</li>
+            </ul>
+          </button>
+          <button class="engine-card" data-engine-class="qwen" type="button">
+            <div class="engine-card-icon">🌏</div>
+            <div class="engine-card-name">Qwen LiveTranslate Flash</div>
+            <div class="engine-card-meta">文字字幕</div>
+            <ul class="engine-card-feats">
+              <li>支持 60 多种语言</li>
+              <li>约 4 秒开始输出</li>
+              <li>阿里云百炼（新加坡）</li>
+            </ul>
+          </button>
+        </div>
+        <p class="engine-picker-hint">可通过工具栏上的引擎名称切换。</p>
+      </div>
+    </div>
+
+    <!-- Read activity panel — paste Vietnamese text, hear it read aloud -->
+    <div id="read-panel" class="activity-panel" data-activity="read">
+      <!-- Quick-pick: change voice without leaving the panel -->
+      <div class="read-quick-row">
+        <span class="read-quick-label">音色</span>
+        <select id="read-voice-quick" class="source-select"></select>
+        <button id="btn-read-tts-settings" class="read-quick-more" type="button" title="打开完整的朗读设置">更多设置…</button>
+      </div>
+      <textarea id="read-input" placeholder="粘贴或输入要朗读的文本…"></textarea>
+      <div id="read-output" class="read-output" style="display:none"></div>
+      <div class="read-progress-bar"><div id="read-progress-fill"></div></div>
+      <div class="read-controls">
+        <button id="btn-read-play" class="read-btn read-btn-primary" type="button">▶ 朗读</button>
+        <button id="btn-read-pause" class="read-btn" type="button" style="display:none">⏸ 暂停</button>
+        <button id="btn-read-stop" class="read-btn" type="button" style="display:none">⏹ 停止</button>
+        <span id="read-progress" class="read-progress"></span>
+      </div>
+      <div id="read-hint" class="read-hint"></div>
+    </div>
+
+    <!-- Library activity panel — saved sessions (list + viewer) -->
+    <div id="library-panel" class="activity-panel" data-activity="library">
+      <!-- Session list -->
+      <div id="sessions-list-panel" class="sessions-body">
+        <div class="sessions-search-row">
+          <input id="input-session-search" type="text" placeholder="搜索会话…" class="sessions-search-input" />
+          <button id="btn-open-transcripts" class="icon-btn small" title="打开字幕保存目录">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+          </button>
+        </div>
+        <div id="sessions-list"></div>
+      </div>
+
+      <!-- Session viewer (shown when a session is selected) -->
+      <div id="session-viewer" class="sessions-body" style="display:none">
+        <div class="session-viewer-header">
+          <button id="btn-session-back-to-list" class="icon-btn" title="返回列表">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="19" y1="12" x2="5" y2="12" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+          </button>
+          <span id="session-viewer-title" class="session-viewer-title-text"></span>
+          <button id="btn-session-edit-title" class="icon-btn small" title="重命名会话">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+          </button>
+          <button id="btn-session-export-srt" class="btn-secondary small" title="导出为 SRT">.srt</button>
+          <button id="btn-session-export-txt" class="btn-secondary small" title="导出为 TXT">.txt</button>
+          <button id="btn-session-copy" class="session-copy-btn" title="复制内容">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            复制
+          </button>
+        </div>
+        <div id="session-viewer-content" class="session-content-scroll"></div>
+      </div>
+    </div>
+
+    <!-- Resize Handle -->
+    <div id="resize-handle"></div>
+  </div>
+
+  <!-- ═══════════════════ SETTINGS VIEW ═══════════════════ -->
+  <div id="settings-view" class="view">
+    <div id="settings-drag" data-tauri-drag-region>
+      <div class="settings-header">
+        <button id="btn-back" class="icon-btn" title="返回">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+        <h2>设置</h2>
+        <button id="btn-save-settings-top" class="icon-btn save-btn-top" title="保存并关闭">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-body">
+      <!-- Settings Home — 2-level wizard: cards navigate to detail screens -->
+      <div class="settings-tab-content active" id="settings-home">
+        <button class="settings-card" data-screen="tab-translation" id="card-translation">
+          <span class="settings-card-icon">🌐</span>
+          <span class="settings-card-text">
+            <span class="settings-card-title">翻译引擎</span>
+            <span class="settings-card-sub" id="card-translation-sub">—</span>
+          </span>
+          <span class="settings-card-chevron">›</span>
+        </button>
+        <button class="settings-card" data-screen="tab-tts" id="card-tts">
+          <span class="settings-card-icon">🔊</span>
+          <span class="settings-card-text">
+            <span class="settings-card-title">语音朗读（TTS）</span>
+            <span class="settings-card-sub" id="card-tts-sub">—</span>
+          </span>
+          <span class="settings-card-chevron">›</span>
+        </button>
+        <button class="settings-card" data-screen="tab-display" id="card-display">
+          <span class="settings-card-icon">🎨</span>
+          <span class="settings-card-text">
+            <span class="settings-card-title">显示</span>
+            <span class="settings-card-sub" id="card-display-sub">字体与字号</span>
+          </span>
+          <span class="settings-card-chevron">›</span>
+        </button>
+        <button class="settings-card" data-screen="tab-about" id="card-about">
+          <span class="settings-card-icon">ℹ️</span>
+          <span class="settings-card-text">
+            <span class="settings-card-title">关于</span>
+            <span class="settings-card-sub" id="card-about-sub">版本与更新</span>
+          </span>
+          <span class="settings-card-chevron">›</span>
+        </button>
+      </div>
+
+      <!-- Detail: Translation -->
+      <div class="settings-tab-content" id="tab-translation">
+        <button class="settings-back-row" data-screen="settings-home">‹ 设置</button>
+        <div class="settings-section">
+          <span class="field-label">引擎</span>
+          <select id="select-translation-mode">
+            <option value="soniox">☁️ Soniox</option>
+            <option value="local">🖥️ Local MLX</option>
+            <option value="openai">⚡ OpenAI Realtime</option>
+            <option value="qwen">🌏 Qwen LiveTranslate Flash</option>
+            <option value="deepseek">DeepSeek</option>
+          </select>
+          <p class="hint" id="hint-mode-soniox">云端引擎，支持 70 多种语言</p>
+          <p class="hint" id="hint-mode-local" style="display:none">离线引擎，延迟约 3–4 秒</p>
+          <p class="hint" id="hint-mode-openai" style="display:none">云端引擎，支持 13 种字幕语言</p>
+          <p class="hint" id="hint-mode-qwen" style="display:none">云端引擎，支持 60 多种字幕语言，需选择源语言</p>
+          <div id="openai-cost-warning" class="cost-warning" style="display:none">
+            ⚠️ 用量计入你的 OpenAI API 账户。
+          </div>
+        </div>
+
+        <div class="settings-section" id="section-api-key">
+          <span class="field-label">
+            Soniox API 密钥
+            <span id="key-status-soniox" class="key-status"></span>
+          </span>
+          <div class="input-group">
+            <input type="password" id="input-api-key" placeholder="输入 Soniox API 密钥…" autocomplete="off" />
+            <button id="btn-toggle-key" class="icon-btn small" title="显示或隐藏">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+            <button id="btn-test-soniox" class="btn-secondary small" title="测试连接">测试</button>
+          </div>
+          <p class="hint">获取密钥 <a href="#" id="link-soniox">console.soniox.com</a></p>
+        </div>
+
+        <div class="settings-section" id="section-openai-key">
+          <span class="field-label">
+            OpenAI API 密钥
+            <span id="key-status-openai" class="key-status"></span>
+          </span>
+          <div class="input-group">
+            <input type="password" id="input-openai-key" placeholder="sk-..." autocomplete="off" />
+            <button id="btn-toggle-openai-key" class="icon-btn small" title="显示或隐藏">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+            <button id="btn-test-openai" class="btn-secondary small" title="测试连接">测试</button>
+          </div>
+          <p class="hint">获取密钥 <a href="#" id="link-openai">platform.openai.com</a></p>
+        </div>
+
+        <div class="settings-section" id="section-deepseek-key" style="display:none">
+          <span class="field-label">
+            DeepSeek API 密钥
+            <span id="key-status-deepseek" class="key-status"></span>
+          </span>
+          <div class="input-group">
+            <input type="password" id="input-deepseek-key" placeholder="sk-..." autocomplete="off" />
+            <button type="button" id="btn-toggle-deepseek-key" class="icon-btn small" title="显示或隐藏">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+            <button type="button" id="btn-test-deepseek" class="btn-secondary small">测试连接</button>
+          </div>
+          <p id="deepseek-key-status" class="hint" role="status"></p>
+          <p class="hint">获取密钥 <a href="#" id="link-deepseek">platform.deepseek.com</a></p>
+          <label class="field-label" for="select-deepseek-model">翻译模型</label>
+          <select id="select-deepseek-model">
+            <option value="deepseek-flash">DeepSeek Flash（更快、更便宜）</option>
+            <option value="deepseek-v4-pro">DeepSeek V4 Pro（质量更高）</option>
+          </select>
+          <p class="hint">音频分段发送给 DeepSeek 识别，译文完成后整段显示。</p>
+        </div>
+
+        <div class="settings-section" id="section-qwen-key" style="display:none">
+          <span class="field-label">
+            通义千问（百炼）API 密钥
+            <span id="key-status-qwen" class="key-status"></span>
+          </span>
+          <div class="input-group">
+            <input type="password" id="input-qwen-key" placeholder="sk-..." autocomplete="off" />
+            <button id="btn-toggle-qwen-key" class="icon-btn small" title="显示或隐藏">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <p class="hint">获取百炼密钥 <a href="#" id="link-qwen">bailian.console.alibabacloud.com</a> · 预览</p>
+        </div>
+
+        <div class="settings-section" id="section-languages">
+          <!-- Translation Type -->
+          <div style="margin-bottom: 10px;">
+            <span class="field-label">翻译方向</span>
+            <select id="select-translation-type">
+              <option value="one_way">单向 → 译成目标语言</option>
+              <option value="two_way">双向 ↔ 在两种语言之间翻译</option>
+            </select>
+          </div>
+
+          <!-- One-way: Source + Target -->
+          <div id="section-oneway-langs" class="field-row">
+            <div class="field">
+              <span class="field-label">源语言</span>
+              <select id="select-source-lang">
+                <option value="auto">自动检测</option>
+                <optgroup label="Popular">
+                  <option value="en">英语</option>
+                  <option value="ja">日语</option>
+                  <option value="ko">韩语</option>
+                  <option value="zh">中文</option>
+                  <option value="vi">越南语</option>
+                  <option value="fr">法语</option>
+                  <option value="de">德语</option>
+                  <option value="es">西班牙语</option>
+                  <option value="th">泰语</option>
+                  <option value="id">印度尼西亚语</option>
+                </optgroup>
+                <optgroup label="All Languages">
+                  <option value="af">南非荷兰语</option>
+                  <option value="sq">阿尔巴尼亚语</option>
+                  <option value="ar">阿拉伯语</option>
+                  <option value="az">阿塞拜疆语</option>
+                  <option value="eu">巴斯克语</option>
+                  <option value="be">白俄罗斯语</option>
+                  <option value="bn">孟加拉语</option>
+                  <option value="bs">波斯尼亚语</option>
+                  <option value="bg">保加利亚语</option>
+                  <option value="ca">加泰罗尼亚语</option>
+                  <option value="hr">克罗地亚语</option>
+                  <option value="cs">捷克语</option>
+                  <option value="da">丹麦语</option>
+                  <option value="nl">荷兰语</option>
+                  <option value="et">爱沙尼亚语</option>
+                  <option value="fi">芬兰语</option>
+                  <option value="gl">加利西亚语</option>
+                  <option value="el">希腊语</option>
+                  <option value="gu">古吉拉特语</option>
+                  <option value="he">希伯来语</option>
+                  <option value="hi">印地语</option>
+                  <option value="hu">匈牙利语</option>
+                  <option value="it">意大利语</option>
+                  <option value="kn">卡纳达语</option>
+                  <option value="kk">哈萨克语</option>
+                  <option value="lv">拉脱维亚语</option>
+                  <option value="lt">立陶宛语</option>
+                  <option value="mk">马其顿语</option>
+                  <option value="ms">马来语</option>
+                  <option value="ml">马拉雅拉姆语</option>
+                  <option value="mr">马拉地语</option>
+                  <option value="no">挪威语</option>
+                  <option value="fa">波斯语</option>
+                  <option value="pl">波兰语</option>
+                  <option value="pt">葡萄牙语</option>
+                  <option value="pa">旁遮普语</option>
+                  <option value="ro">罗马尼亚语</option>
+                  <option value="ru">俄语</option>
+                  <option value="sr">塞尔维亚语</option>
+                  <option value="sk">斯洛伐克语</option>
+                  <option value="sl">斯洛文尼亚语</option>
+                  <option value="sw">斯瓦希里语</option>
+                  <option value="sv">瑞典语</option>
+                  <option value="tl">他加禄语</option>
+                  <option value="ta">泰米尔语</option>
+                  <option value="te">泰卢固语</option>
+                  <option value="tr">土耳其语</option>
+                  <option value="uk">乌克兰语</option>
+                  <option value="ur">乌尔都语</option>
+                  <option value="cy">威尔士语</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="field">
+              <span class="field-label">目标语言</span>
+              <select id="select-target-lang">
+                <optgroup label="Popular">
+                  <option value="vi">越南语</option>
+                  <option value="en">英语</option>
+                  <option value="ja">日语</option>
+                  <option value="ko">韩语</option>
+                  <option value="zh">中文</option>
+                  <option value="fr">法语</option>
+                  <option value="de">德语</option>
+                  <option value="es">西班牙语</option>
+                  <option value="th">泰语</option>
+                  <option value="id">印度尼西亚语</option>
+                </optgroup>
+                <optgroup label="All Languages">
+                  <option value="af">南非荷兰语</option>
+                  <option value="sq">阿尔巴尼亚语</option>
+                  <option value="ar">阿拉伯语</option>
+                  <option value="az">阿塞拜疆语</option>
+                  <option value="eu">巴斯克语</option>
+                  <option value="be">白俄罗斯语</option>
+                  <option value="bn">孟加拉语</option>
+                  <option value="bs">波斯尼亚语</option>
+                  <option value="bg">保加利亚语</option>
+                  <option value="ca">加泰罗尼亚语</option>
+                  <option value="hr">克罗地亚语</option>
+                  <option value="cs">捷克语</option>
+                  <option value="da">丹麦语</option>
+                  <option value="nl">荷兰语</option>
+                  <option value="et">爱沙尼亚语</option>
+                  <option value="fi">芬兰语</option>
+                  <option value="gl">加利西亚语</option>
+                  <option value="el">希腊语</option>
+                  <option value="gu">古吉拉特语</option>
+                  <option value="he">希伯来语</option>
+                  <option value="hi">印地语</option>
+                  <option value="hu">匈牙利语</option>
+                  <option value="it">意大利语</option>
+                  <option value="kn">卡纳达语</option>
+                  <option value="kk">哈萨克语</option>
+                  <option value="lv">拉脱维亚语</option>
+                  <option value="lt">立陶宛语</option>
+                  <option value="mk">马其顿语</option>
+                  <option value="ms">马来语</option>
+                  <option value="ml">马拉雅拉姆语</option>
+                  <option value="mr">马拉地语</option>
+                  <option value="no">挪威语</option>
+                  <option value="fa">波斯语</option>
+                  <option value="pl">波兰语</option>
+                  <option value="pt">葡萄牙语</option>
+                  <option value="pa">旁遮普语</option>
+                  <option value="ro">罗马尼亚语</option>
+                  <option value="ru">俄语</option>
+                  <option value="sr">塞尔维亚语</option>
+                  <option value="sk">斯洛伐克语</option>
+                  <option value="sl">斯洛文尼亚语</option>
+                  <option value="sw">斯瓦希里语</option>
+                  <option value="sv">瑞典语</option>
+                  <option value="tl">他加禄语</option>
+                  <option value="ta">泰米尔语</option>
+                  <option value="te">泰卢固语</option>
+                  <option value="tr">土耳其语</option>
+                  <option value="uk">乌克兰语</option>
+                  <option value="ur">乌尔都语</option>
+                  <option value="cy">威尔士语</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <!-- Two-way: Language A + Language B -->
+          <div id="section-twoway-langs" class="field-row" style="display:none;">
+            <div class="field">
+              <span class="field-label">语言 A</span>
+              <select id="select-lang-a">
+                <optgroup label="Popular">
+                  <option value="ja">日语</option>
+                  <option value="en">英语</option>
+                  <option value="ko">韩语</option>
+                  <option value="zh">中文</option>
+                  <option value="vi">越南语</option>
+                  <option value="fr">法语</option>
+                  <option value="de">德语</option>
+                  <option value="es">西班牙语</option>
+                  <option value="th">泰语</option>
+                  <option value="id">印度尼西亚语</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="field">
+              <span class="field-label">语言 B</span>
+              <select id="select-lang-b">
+                <optgroup label="Popular">
+                  <option value="vi">越南语</option>
+                  <option value="en">英语</option>
+                  <option value="ja">日语</option>
+                  <option value="ko">韩语</option>
+                  <option value="zh">中文</option>
+                  <option value="fr">法语</option>
+                  <option value="de">德语</option>
+                  <option value="es">西班牙语</option>
+                  <option value="th">泰语</option>
+                  <option value="id">印度尼西亚语</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+          <p class="hint" id="hint-twoway" style="display:none;">语言 A 和 B 互译。其他语言只转写原文。</p>
+
+          <!-- Strict Language Detection -->
+          <label class="checkbox-option" id="section-strict-lang" style="margin-top: 8px;">
+            <input type="checkbox" id="check-strict-lang" />
+            <span class="checkbox-label">严格匹配语言 <span class="hint-dim">（减少误判）</span></span>
+          </label>
+
+          <!-- Endpoint Delay -->
+          <div class="slider-field" id="section-endpoint-delay" style="margin-top: 12px;">
+            <span class="field-label" title="说话人停顿后等待多久再翻译">断句等待时间</span>
+            <input type="range" id="range-endpoint-delay" min="500" max="3000" step="100" value="3000" />
+            <span id="endpoint-delay-value" class="range-value">3.0s</span>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <span class="field-label">音源</span>
+          <div class="radio-group" id="audio-source-group">
+            <label class="radio-option"><input type="radio" name="audio-source" value="system" checked /><span class="radio-label">系统声音</span></label>
+            <label class="radio-option"><input type="radio" name="audio-source" value="microphone" /><span class="radio-label">麦克风</span></label>
+            <label class="radio-option"><input type="radio" name="audio-source" value="both" /><span class="radio-label">系统声音和麦克风</span></label>
+          </div>
+        </div>
+
+        <div class="settings-section" id="section-soniox-context">
+          <span class="field-label">上下文 <span class="optional-badge">选填</span></span>
+          <p id="hint-context" class="hint" style="margin-bottom: 8px;">提供背景，帮助识别和翻译。</p>
+
+          <!-- General context (key-value pairs) -->
+          <div class="context-subsection">
+            <div class="terms-header">
+              <span class="hint" style="margin:0;">场景信息</span>
+              <button type="button" id="btn-add-general" class="btn-icon-sm" title="添加场景信息">+</button>
+            </div>
+            <div id="context-general-list"></div>
+          </div>
+
+          <!-- Transcription terms -->
+          <div class="context-subsection">
+            <span class="hint">识别热词 <span class="hint-dim">（每行一个专有名词）</span></span>
+            <textarea id="input-context-terms" rows="2" placeholder="例如：&#10;Gen.G&#10;밴픽"></textarea>
+          </div>
+
+          <!-- Background text -->
+          <div class="context-subsection">
+            <span class="hint">背景资料 <span class="hint-dim">（会议记录或前文）</span></span>
+            <textarea id="input-context-text" rows="2" placeholder="例如：韩语电竞解说，涉及队名和赛制…"></textarea>
+          </div>
+
+          <!-- Translation terms -->
+          <div class="context-subsection">
+            <div class="terms-header">
+              <span class="hint" style="margin:0;">翻译术语表 <span class="hint-dim">（原文 → 译文）</span></span>
+              <button type="button" id="btn-add-term" class="btn-icon-sm" title="添加术语">+</button>
+            </div>
+            <div id="translation-terms-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Display -->
+      <div class="settings-tab-content" id="tab-display">
+        <button class="settings-back-row" data-screen="settings-home">‹ 设置</button>
+        <div class="settings-section">
+          <div class="slider-field">
+            <span class="field-label">不透明度</span>
+            <input type="range" id="range-opacity" min="20" max="100" value="85" />
+            <span id="opacity-value" class="range-value">85%</span>
+          </div>
+          <div class="slider-field">
+            <span class="field-label">字号</span>
+            <input type="range" id="range-font-size" min="12" max="140" value="16" />
+            <span id="font-size-value" class="range-value">16px</span>
+          </div>
+          <div class="slider-field">
+            <span class="field-label">最多显示行数</span>
+            <input type="range" id="range-max-lines" min="2" max="15" value="5" />
+            <span id="max-lines-value" class="range-value">5</span>
+          </div>
+          <label class="checkbox-option" style="margin-top: 8px;">
+            <input type="checkbox" id="check-show-original" checked />
+            <span class="checkbox-label">显示原文</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Tab: TTS -->
+      <div class="settings-tab-content" id="tab-tts">
+        <button class="settings-back-row" data-screen="settings-home">‹ 设置</button>
+        <div class="settings-section">
+          <span class="field-label">服务提供商</span>
+          <select id="select-tts-provider">
+            <optgroup label="Free">
+              <option value="edge">🎙️ Edge TTS（免费）</option>
+              <option value="microsoft">🪟 Microsoft v2（免费）</option>
+              <option value="google-free">🌐 Google TTS（免费）</option>
+              <option value="tiktok">🎵 TikTok TTS（免费）</option>
+              <option value="local">🔊 本地离线（免费）</option>
+            </optgroup>
+            <optgroup label="Premium">
+              <option value="google">🌐 Google Chirp 3 HD（付费）</option>
+              <option value="elevenlabs">✨ ElevenLabs（付费）</option>
+            </optgroup>
+          </select>
+          <p class="hint" id="tts-provider-hint">免费语音，无需 API 密钥</p>
+        </div>
+
+        <!-- Edge TTS settings -->
+        <div class="settings-section" id="tts-edge-settings">
+          <div class="field">
+            <span class="field-label">音色</span>
+            <select id="select-edge-voice">
+              <option value="vi-VN-HoaiMyNeural">HoaiMy — 女声 🇻🇳</option>
+              <option value="vi-VN-NamMinhNeural">NamMinh — 男声 🇻🇳</option>
+              <option value="en-US-JennyNeural">Jenny — 女声 🇺🇸</option>
+              <option value="en-US-GuyNeural">Guy — 男声 🇺🇸</option>
+              <option value="ja-JP-NanamiNeural">Nanami — 女声 🇯🇵</option>
+              <option value="ko-KR-SunHiNeural">SunHi — 女声 🇰🇷</option>
+              <option value="zh-CN-XiaoxiaoNeural">Xiaoxiao — 女声 🇨🇳</option>
+            </select>
+          </div>
+          <div class="slider-field" style="margin-top: 8px;">
+            <span class="field-label">语速</span>
+            <input type="range" id="range-edge-speed" min="-50" max="100" step="10" />
+            <span id="edge-speed-value" class="range-value"></span>
+          </div>
+        </div>
+
+        <!-- Microsoft v2 settings (voice list populated dynamically, filtered by language) -->
+        <div class="settings-section" id="tts-microsoft-settings" style="display:none;">
+          <div class="field">
+            <span class="field-label">语言</span>
+            <select id="select-microsoft-lang">
+              <option value="vi">越南语</option>
+              <option value="en">英语</option>
+            </select>
+          </div>
+          <div class="field" style="margin-top: 8px;">
+            <span class="field-label">音色</span>
+            <select id="select-microsoft-voice">
+              <option value="vi-VN-HoaiMyNeural">HoaiMy （女声）</option>
+              <option value="vi-VN-NamMinhNeural">NamMinh （男声）</option>
+            </select>
+          </div>
+          <div class="slider-field" style="margin-top: 8px;">
+            <span class="field-label">语速</span>
+            <input type="range" id="range-microsoft-speed" min="-50" max="100" step="10" />
+            <span id="microsoft-speed-value" class="range-value"></span>
+          </div>
+        </div>
+
+        <!-- Google Free (android-tts) settings -->
+        <div class="settings-section" id="tts-google-free-settings" style="display:none;">
+          <span class="field-label">Google API 密钥（选填）</span>
+          <div class="input-group">
+            <input type="password" id="input-google-free-key" placeholder="AIzaSy…（留空时使用内置密钥）" autocomplete="off" />
+            <button id="btn-toggle-google-free-key" class="icon-btn small" title="显示或隐藏">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <p class="hint">优先使用你填写的密钥，其次使用内置密钥（如有）。</p>
+          <div class="field" style="margin-top: 8px;">
+            <span class="field-label">音色</span>
+            <select id="select-google-free-voice">
+              <option value="vi-VN">越南语 🇻🇳</option>
+              <option value="en-US">英语 🇺🇸</option>
+            </select>
+          </div>
+          <div class="slider-field" style="margin-top: 8px;">
+            <span class="field-label">语速</span>
+            <input type="range" id="range-google-free-speed" min="0.5" max="2.0" step="0.1" value="1.0" />
+            <span id="google-free-speed-value" class="range-value">1.0x</span>
+          </div>
+          <p class="hint">实验性 Google 语音服务，文本会发送给 Google。</p>
+        </div>
+
+        <!-- TikTok settings -->
+        <div class="settings-section" id="tts-tiktok-settings" style="display:none;">
+          <div class="field">
+            <span class="field-label">音色</span>
+            <select id="select-tiktok-voice">
+              <optgroup label="🇻🇳 Vietnamese">
+                <option value="BV074_streaming">越南语女声</option>
+                <option value="BV075_streaming">越南语男声</option>
+              </optgroup>
+              <optgroup label="🇺🇸 English">
+                <option value="en_us_001">英语女声</option>
+                <option value="en_us_006">英语男声</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="slider-field" style="margin-top: 8px;">
+            <span class="field-label">语速</span>
+            <input type="range" id="range-tiktok-speed" min="0.5" max="2.0" step="0.1" value="1.0" />
+            <span id="tiktok-speed-value" class="range-value">1.0x</span>
+          </div>
+          <div style="margin-top: 8px;">
+            <span class="field-label">TikTok 会话 ID</span>
+            <input type="password" id="input-tiktok-session" placeholder="来自 tiktok.com 的 sessionid Cookie" autocomplete="off" />
+            <p class="hint">登录 tiktok.com，在开发者工具的 Application → Cookies 中复制 <code>sessionid</code>。文本会发送给 TikTok。</p>
+          </div>
+          <div style="margin-top: 8px;">
+            <span class="field-label">也可粘贴 cURL 命令，自动提取 sessionid</span>
+            <textarea id="input-tiktok-curl" rows="3" placeholder="在开发者工具的 Network 中右键请求，选 Copy as cURL，再粘贴到这里" autocomplete="off" style="width:100%; resize:vertical; font-family:monospace; font-size:11px;"></textarea>
+            <p class="hint">系统只读取 <code>sessionid</code> 并填到上方，cURL 命令不会保存或发送。</p>
+          </div>
+        </div>
+
+        <!-- Local offline (Piper/sherpa-onnx) settings -->
+        <div class="settings-section" id="tts-local-settings" style="display:none;">
+          <div class="field">
+            <span class="field-label">语言</span>
+            <select id="select-local-lang">
+              <option value="vi">越南语</option>
+              <option value="en">英语</option>
+            </select>
+          </div>
+          <div class="field" style="margin-top: 8px;">
+            <span class="field-label">音色</span>
+            <div id="local-voice-list"><p class="hint">加载中…</p></div>
+          </div>
+          <div class="slider-field" style="margin-top: 8px;">
+            <span class="field-label">语速</span>
+            <input type="range" id="range-local-speed" min="0.5" max="3.0" step="0.1" value="1.0" />
+            <span id="local-speed-value" class="range-value">1.0x</span>
+          </div>
+          <div style="margin-top: 10px;">
+            <span class="field-label">模型目录</span>
+            <div class="input-group">
+              <input type="text" id="input-local-models-dir" placeholder="正在获取…" readonly title="音色模型的存储路径" />
+              <button id="btn-local-change-dir" class="icon-btn small" title="更改位置" type="button">📁</button>
+              <button id="btn-local-reset-dir" class="icon-btn small" title="恢复默认位置" type="button">↺</button>
+            </div>
+            <p class="hint">音色模型下载后可离线使用。</p>
+          </div>
+        </div>
+
+        <!-- Google TTS settings -->
+        <div class="settings-section" id="tts-google-settings" style="display:none;">
+          <span class="field-label">Google Cloud API 密钥</span>
+          <div class="input-group">
+            <input type="password" id="input-google-tts-key" placeholder="AIzaSy..." autocomplete="off" />
+            <button id="btn-toggle-google-key" class="icon-btn small" title="显示或隐藏">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <p class="hint">在 Google Cloud 启用 Text-to-Speech API 后创建密钥</p>
+          <div class="field" style="margin-top: 8px;">
+            <span class="field-label">音色</span>
+            <select id="select-google-voice">
+              <optgroup label="🇻🇳 Vietnamese">
+                <option value="vi-VN-Chirp3-HD-Aoede">Aoede — 女声</option>
+                <option value="vi-VN-Chirp3-HD-Kore">Kore — 女声</option>
+                <option value="vi-VN-Chirp3-HD-Leda">Leda — 女声</option>
+                <option value="vi-VN-Chirp3-HD-Charon">Charon — 男声</option>
+                <option value="vi-VN-Chirp3-HD-Fenrir">Fenrir — 男声</option>
+                <option value="vi-VN-Chirp3-HD-Puck">Puck — 男声</option>
+              </optgroup>
+              <optgroup label="🇺🇸 English">
+                <option value="en-US-Chirp3-HD-Aoede">Aoede — 女声</option>
+                <option value="en-US-Chirp3-HD-Kore">Kore — 女声</option>
+                <option value="en-US-Chirp3-HD-Charon">Charon — 男声</option>
+                <option value="en-US-Chirp3-HD-Puck">Puck — 男声</option>
+              </optgroup>
+              <optgroup label="🇯🇵 Japanese">
+                <option value="ja-JP-Chirp3-HD-Aoede">Aoede — 女声</option>
+                <option value="ja-JP-Chirp3-HD-Charon">Charon — 男声</option>
+              </optgroup>
+              <optgroup label="🇰🇷 Korean">
+                <option value="ko-KR-Chirp3-HD-Aoede">Aoede — 女声</option>
+                <option value="ko-KR-Chirp3-HD-Charon">Charon — 男声</option>
+              </optgroup>
+              <optgroup label="🇨🇳 Chinese">
+                <option value="cmn-CN-Chirp3-HD-Aoede">Aoede — 女声</option>
+                <option value="cmn-CN-Chirp3-HD-Charon">Charon — 男声</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="slider-field" style="margin-top: 8px;">
+            <span class="field-label">语速</span>
+            <input type="range" id="range-google-speed" min="0.5" max="2.0" step="0.1" value="1.0" />
+            <span id="google-speed-value" class="range-value">1.0x</span>
+          </div>
+        </div>
+
+        <!-- ElevenLabs settings -->
+        <div class="settings-section" id="tts-elevenlabs-settings" style="display:none;">
+          <span class="field-label">ElevenLabs API 密钥</span>
+          <div class="input-group">
+            <input type="password" id="input-elevenlabs-key" placeholder="输入密钥…" autocomplete="off" />
+            <button id="btn-toggle-elevenlabs-key" class="icon-btn small" title="显示或隐藏">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <p class="hint">elevenlabs.io（付费语音）</p>
+          <div class="field" style="margin-top: 8px;">
+            <span class="field-label">音色</span>
+            <select id="select-tts-voice">
+              <option value="21m00Tcm4TlvDq8ikWAM">Rachel — 女声</option>
+              <option value="EXAVITQu4vr4xnSDxMaL">Sarah — 女声</option>
+              <option value="onwK4e9ZLuTAKqWW03F9">Daniel — 男声</option>
+              <option value="pNInz6obpgDQGcFmaJgB">Adam — 男声</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: About -->
+      <div class="settings-tab-content" id="tab-about">
+        <button class="settings-back-row" data-screen="settings-home">‹ 设置</button>
+        <div class="settings-section about-info">
+          <div class="about-app-header">
+            <span class="about-app-name">My Translator</span>
+            <span class="about-app-version" id="about-version">v0.5.0</span>
+          </div>
+          <p class="hint">适用于 Windows 和 macOS 的实时语音翻译</p>
+        </div>
+
+        <div class="settings-section" id="section-update">
+          <span class="field-label">更新</span>
+          <div id="update-status" class="update-status">
+            <span id="update-status-text">点击检查更新</span>
+            <button id="btn-check-update" class="check-update-btn" title="立即检查">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+            </button>
+          </div>
+          <div id="update-actions" style="margin-top:8px;display:none;">
+            <button id="btn-do-update" class="primary-btn update-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="update-btn-text">下载并安装</span>
+            </button>
+          </div>
+          <div id="update-progress" class="update-progress" style="display:none;">
+            <div class="progress-bar"><div id="update-progress-fill" class="progress-fill"></div></div>
+            <span id="update-progress-pct" class="progress-pct">0%</span>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <span class="field-label">相关链接</span>
+          <div class="about-links">
+            <a href="#" id="link-github">GitHub 仓库</a>
+            <a href="#" id="link-issues">报告问题</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Save -->
+      <div class="settings-actions">
+        <button id="btn-save-settings" class="primary-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          保存并关闭
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- ═══════════════════ SESSIONS VIEW ═══════════════════ -->
+
+  <!-- ═══════════════════ SHORTCUT SHEET ═══════════════════ -->
+  <div id="shortcut-sheet" class="modal-overlay" style="display:none">
+    <div class="modal-card shortcut-card">
+      <h3 class="shortcut-title">⌨️ 快捷键</h3>
+      <table class="shortcut-table">
+        <tr><td><kbd>⌘↩</kbd></td><td>开始或停止翻译</td></tr>
+        <tr><td><kbd>⌘1</kbd> / <kbd>⌘2</kbd> / <kbd>⌘3</kbd></td><td>切换音源</td></tr>
+        <tr><td><kbd>⌘T</kbd></td><td>开关译文朗读</td></tr>
+        <tr><td><kbd>⌘,</kbd></td><td>打开设置</td></tr>
+        <tr><td><kbd>⌘P</kbd></td><td>窗口置顶</td></tr>
+        <tr><td><kbd>⌘D</kbd></td><td>紧凑模式，隐藏工具栏</td></tr>
+        <tr><td><kbd>⌘M</kbd></td><td>最小化窗口</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>返回主界面或关闭面板</td></tr>
+        <tr><td><kbd>?</kbd></td><td>打开快捷键列表</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ SETUP MODAL ═══════════════════ -->
+  <div id="setup-modal" class="modal-overlay" style="display:none">
+    <div class="modal-card">
+      <div class="modal-header">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" />
+          <path d="M2 17l10 5 10-5" />
+          <path d="M2 12l10 5 10-5" />
+        </svg>
+        <h3>正在配置本地模型</h3>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-desc">正在下载并安装离线翻译所需的 MLX 模型。仅首次使用需要配置。</p>
+
+        <!-- Progress bar -->
+        <div class="progress-container">
+          <div class="progress-bar">
+            <div id="setup-progress-fill" class="progress-fill"></div>
+          </div>
+          <span id="setup-progress-pct" class="progress-pct">0%</span>
+        </div>
+
+        <!-- Step indicators -->
+        <div class="setup-steps">
+          <div class="setup-step" id="step-check">
+            <span class="step-icon">⏳</span>
+            <span class="step-text">正在检查 Python</span>
+          </div>
+          <div class="setup-step" id="step-venv">
+            <span class="step-icon">⏳</span>
+            <span class="step-text">正在创建环境</span>
+          </div>
+          <div class="setup-step" id="step-packages">
+            <span class="step-icon">⏳</span>
+            <span class="step-text">正在安装依赖</span>
+          </div>
+          <div class="setup-step" id="step-models">
+            <span class="step-icon">⏳</span>
+            <span class="step-text">正在下载模型（约 5 GB）</span>
+          </div>
+        </div>
+
+        <!-- Current status -->
+        <div class="setup-status">
+          <span id="setup-status-text">正在准备…</span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-setup" class="secondary-btn">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/tauri-mock.js"></script>
+  <script type="module" src="/js/settings.js"></script>
+  <script type="module" src="/js/ui.js"></script>
+  <script type="module" src="/js/soniox.js"></script>
+  <script type="module" src="/js/elevenlabs-tts.js"></script>
+  <script type="module" src="/js/google-tts.js"></script>
+  <script type="module" src="/js/updater.js"></script>
+  <script type="module" src="/js/audio-player.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+
+</html>
